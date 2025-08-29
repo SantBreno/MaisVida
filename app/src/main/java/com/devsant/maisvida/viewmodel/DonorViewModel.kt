@@ -1,13 +1,15 @@
 package com.devsant.maisvida.viewmodel
 
 
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.devsant.maisvida.model.BloodCenter
+import com.devsant.maisvida.model.Campaign
 import com.devsant.maisvida.model.Donor
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
 
 class DonorViewModel: ViewModel() {
     val name = mutableStateOf("")
@@ -17,29 +19,64 @@ class DonorViewModel: ViewModel() {
     val birthDate = mutableStateOf("")
     val lastDonation = mutableStateOf("")
 
-    val donors = mutableStateListOf<Donor>()
+    val currentUser = mutableStateOf<Donor?>(null)
 
-    fun addDonor() {
+    val nearbyBloodCenters = listOf(
+        BloodCenter(
+            id = "1",
+            name = "Hemocentro São Paulo",
+            address = "Av. Paulista, 123",
+            distance = "2.5km",
+            rating = 4.5f,
+            openHours = "09:00 - 18:00",
+            phone = "(11) 1234-5678"
+        ),
+        BloodCenter(
+            id = "2",
+            name = "Hospital Albert Einstein",
+            address = "Av. Albert Einstein, 627",
+            distance = "3.2 km",
+            rating = 4.9f,
+            openHours = "07:00 - 16:00",
+            phone = "(11) 9876-5432"
+        )
+    )
+
+    val activeCampaigns = listOf(
+        Campaign(
+            id = "1",
+            title = "Campanha de Sangue",
+            description = "Doe sangue hoje!",
+            bloodCenter = "Hemocentro São Paulo",
+            date = "2023-11-15",
+            urgent = true
+        )
+    )
+
+    fun registerUser() {
         if (isFormValid()) {
-            donors.add(
-                Donor(
-                    name = name.value,
-                    identification = identification.value,
-                    bloodType = bloodType.value,
-                    lastDonation = lastDonation.value,
-                    birthDate = birthDate.value,
-                    canDonate = checkEligibility(lastDonation.value)
-                )
+            val newUser = Donor(
+                id = UUID.randomUUID().toString(),
+                name = name.value,
+                identification = identification.value,
+                bloodType = bloodType.value,
+                birthDate = birthDate.value,
+                lastDonation = lastDonation.value,
+                canDonate = checkEligibility(lastDonation.value),
+                donationCount = if (lastDonation.value.isNotBlank()) 1 else 0
             )
+
+            currentUser.value = newUser
             resetForm()
         }
-        }
+    }
 
 
-        private fun isFormValid(): Boolean {
-        return name.value.isNotBlank() &&
-                bloodType.value.isNotBlank() &&
-                lastDonation.value.isNotBlank()
+    public fun isFormValid(): Boolean {
+    return name.value.isNotBlank() &&
+            identification.value.length == 11 &&
+            bloodType.value.isNotBlank() &&
+            birthDate.value.isNotBlank()
     }
 
     fun checkEligibility(lastDonation: String): Boolean {
@@ -59,6 +96,17 @@ class DonorViewModel: ViewModel() {
             return daysSinceLastDonation >= 60
         } catch (e: Exception) {
             return false
+        }
+    }
+
+    fun updateLastDonation(date: String) {
+        currentUser.value?.let { user ->
+            val updatedUser = user.copy(
+                lastDonation = date,
+                canDonate = false,
+                donationCount = user.donationCount + 1
+            )
+            currentUser.value = updatedUser
         }
     }
 
